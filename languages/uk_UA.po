@@ -1,0 +1,276 @@
+# Copyright (C) 2025 Anton Aleksieiev
+# This file is distributed under the same license as the NovaPay payment Plugin plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: NovaPay payment Plugin 0.5.11\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/novapay-gateway-"
+"plugin\n"
+"POT-Creation-Date: 2025-11-05T15:44:33+00:00\n"
+"PO-Revision-Date: 2025-12-05 14:19+0200\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: uk_UA\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: Poedit 3.8\n"
+"X-Domain: novapay-gateway-plugin\n"
+
+#. Plugin Name of the plugin
+#: novapay-gateway-plugin.php
+#, fuzzy
+msgid "NovaPay payment Plugin"
+msgstr "Платіжний плагін NovaPay "
+
+#. Description of the plugin
+#: novapay-gateway-plugin.php
+msgid "NovaPay integration"
+msgstr "Інтеграція з NovaPay"
+
+#. Author of the plugin
+#: novapay-gateway-plugin.php
+msgid "Anton Aleksieiev"
+msgstr "Антон Алексєєв"
+
+#: includes/class-novapay-gateway-menu.php:27
+#: includes/class-wc-novapay-gateway.php:35
+#, fuzzy
+msgid "NovaPay payment"
+msgstr "Платіжний плагін NovaPay"
+
+#: includes/class-wc-novapay-gateway.php:26
+msgid "Novapay Gateway"
+msgstr "Шлюз NovaPay"
+
+#: includes/class-wc-novapay-gateway.php:27
+#: includes/class-wc-novapay-gateway.php:36
+msgid "Accept credit card payments on your website via Novapay gateway."
+msgstr "Приймайте платежі кредитною карткою на своєму веб-сайті через NovaPay."
+
+#: includes/class-wc-novapay-gateway.php:88
+msgid "Enable/Disable"
+msgstr "Увімкнути/вимкнути"
+
+#: includes/class-wc-novapay-gateway.php:90
+msgid "Enable Novapay Gateway"
+msgstr "Увімкніть інтеграцію з NovaPay"
+
+#: includes/class-wc-novapay-gateway.php:94
+msgid "Test mode"
+msgstr "Режим тестування"
+
+#: includes/class-wc-novapay-gateway.php:96
+msgid "Enable Test mode"
+msgstr "Увімкнути режим тестування"
+
+#: includes/class-wc-novapay-gateway.php:100
+msgid "Merchant id"
+msgstr "Ідентифікатор продавця"
+
+#: includes/class-wc-novapay-gateway.php:102
+msgid "Obtain merchant id after Novapay activation"
+msgstr "Отримайте ідентифікатор продавця після активації в NovaPay"
+
+#: includes/class-wc-novapay-gateway.php:106
+#: includes/class-wc-novapay-gateway.php:108
+msgid "Public key"
+msgstr "Публічний ключ"
+
+#: includes/class-wc-novapay-gateway.php:113
+#: includes/class-wc-novapay-gateway.php:115
+msgid "Private key"
+msgstr "Приватний ключ"
+
+#: includes/class-wc-novapay-gateway.php:120
+msgid "Payment type"
+msgstr "Тип оплати"
+
+#: includes/class-wc-novapay-gateway.php:127
+#, fuzzy
+msgid "Status when Payment Action Created"
+msgstr "Статус для створення платіжної дії"
+
+#: includes/class-wc-novapay-gateway.php:129
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Created"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після створення "
+"платіжної дії"
+
+#: includes/class-wc-novapay-gateway.php:130
+#: includes/class-wc-novapay-gateway.php:138
+#: includes/class-wc-novapay-gateway.php:146
+#: includes/class-wc-novapay-gateway.php:154
+#: includes/class-wc-novapay-gateway.php:162
+#: includes/class-wc-novapay-gateway.php:170
+#: includes/class-wc-novapay-gateway.php:178
+#: includes/class-wc-novapay-gateway.php:186
+#: includes/class-wc-novapay-gateway.php:194
+#: includes/class-wc-novapay-gateway.php:202
+msgid "Courier"
+msgstr "Кур'єр"
+
+#: includes/class-wc-novapay-gateway.php:135
+msgid "Status when Payment Action Expired"
+msgstr "Статус, коли термін дії платежу минув"
+
+#: includes/class-wc-novapay-gateway.php:137
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Expired"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після закінчення "
+"терміну дії платежу"
+
+#: includes/class-wc-novapay-gateway.php:143
+msgid "Status when Payment Action Processing"
+msgstr "Статус під час обробки платежу"
+
+#: includes/class-wc-novapay-gateway.php:145
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Processing"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після обробки платіжної "
+"дії"
+
+#: includes/class-wc-novapay-gateway.php:151
+msgid "Status when Payment Action Holded"
+msgstr "Статус під час утримання платежу"
+
+#: includes/class-wc-novapay-gateway.php:153
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Holded"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після затримки платежу"
+
+#: includes/class-wc-novapay-gateway.php:159
+msgid "Status when Payment Action Hold Confirmed"
+msgstr "Статус підтвердження платежу"
+
+#: includes/class-wc-novapay-gateway.php:161
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Hold Confirmed"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після підтвердження "
+"платежу"
+
+#: includes/class-wc-novapay-gateway.php:167
+msgid "Status when Payment Action Hold Completion"
+msgstr "Статус після завершення утримання платежу"
+
+#: includes/class-wc-novapay-gateway.php:169
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Hold Completion"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після завершення "
+"утримання платежу"
+
+#: includes/class-wc-novapay-gateway.php:175
+msgid "Status when Payment Action Paid"
+msgstr "Статус, коли платіжна дія сплачена"
+
+#: includes/class-wc-novapay-gateway.php:177
+#, fuzzy
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"Paid"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після того, як дія "
+"сплачена"
+
+#: includes/class-wc-novapay-gateway.php:183
+msgid "Status when Payment Action failed"
+msgstr "Статус, коли Платіжна дія не вдалася"
+
+#: includes/class-wc-novapay-gateway.php:185
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"failed"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після невдалої дії "
+"платежу"
+
+#: includes/class-wc-novapay-gateway.php:191
+msgid "Status when Payment Action void"
+msgstr "Статус, коли платіжна дія недійсна"
+
+#: includes/class-wc-novapay-gateway.php:193
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"void"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після анулювання "
+"платіжної дії"
+
+#: includes/class-wc-novapay-gateway.php:199
+msgid "Status when Payment Action voided"
+msgstr "Статус, коли платіжну дію анульовано"
+
+#: includes/class-wc-novapay-gateway.php:201
+msgid ""
+"Select the status to which the order status will change after Payment Action "
+"voided"
+msgstr ""
+"Виберіть статус, на який зміниться статус замовлення після скасування "
+"платіжної дії"
+
+#: includes/class-wc-novapay-gateway.php:214
+msgid "Please finish novapay payment module installation"
+msgstr "Будь ласка, завершіть встановлення платіжного модуля NovaPay"
+
+#: includes/class-wc-novapay-gateway.php:256
+msgid "Cannot create payment session"
+msgstr "Неможливо створити платіжний сеанс"
+
+#. translators: %s: postback status
+#: includes/class-wc-novapay-gateway.php:371
+#, php-format
+msgid "NovaPay Postback: \"%s\""
+msgstr "NovaPay Postback: \"%s\""
+
+#. translators: %s: status
+#: includes/class-wc-novapay-gateway.php:382
+#, php-format
+msgid "NovaPay Postback: order already in \"%s\" status"
+msgstr "NovaPay Postback: замовлення вже має статус \"%s\" status"
+
+#. translators: %s: text of error
+#: includes/class-wc-novapay-gateway.php:430
+#, php-format
+msgid "NovaPay: Refund failed - %s"
+msgstr "NovaPay: Не вдалося відшкодувати - %s"
+
+#: includes/class-wc-novapay-gateway.php:438
+msgid "NovaPay Refund completed"
+msgstr "NovaPay повернненя  завершено"
+
+#: includes/class-wc-novapay-gateway.php:477
+msgid "Nova pay: Refund failed."
+msgstr "NovaPay: не вдалося відшкодувати."
+
+#: includes/class-wc-novapay-gateway.php:517
+msgid "Cannot complete hold"
+msgstr "Неможливо завершити утримання"
+
+#. translators: %s: text of error
+#: includes/class-wc-novapay-gateway.php:520
+#, php-format
+msgid "NovaPay: Failed to finalize invoice \"%s\""
+msgstr "NovaPay: не вдалося завершити рахунок-фактуру \"%s\""
+
+#: includes/class-wc-novapay-gateway.php:531
+msgid "NovaPay: Hold finalized"
+msgstr "NovaPay: утримання завершено"
+
+#: includes/class-wc-novapay-gateway.php:666
+msgid ""
+"Invalid fields:\n"
+"- invalid phone"
+msgstr ""
+"NovaPay: Недійсні поля:\n"
+"- недійсний телефон"

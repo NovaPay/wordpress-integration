@@ -1,0 +1,227 @@
+# Copyright (C) 2025 Anton Aleksieiev
+# This file is distributed under the same license as the NovaPay payment Plugin plugin.
+msgid ""
+msgstr ""
+"Project-Id-Version: NovaPay payment Plugin 0.5.11\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/novapay-gateway-plugin\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"POT-Creation-Date: 2025-11-05T15:44:33+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"X-Generator: WP-CLI 2.12.0\n"
+"X-Domain: novapay-gateway-plugin\n"
+
+#. Plugin Name of the plugin
+#: novapay-gateway-plugin.php
+msgid "NovaPay payment Plugin"
+msgstr ""
+
+#. Description of the plugin
+#: novapay-gateway-plugin.php
+msgid "NovaPay integration"
+msgstr ""
+
+#. Author of the plugin
+#: novapay-gateway-plugin.php
+msgid "Anton Aleksieiev"
+msgstr ""
+
+#: includes/class-novapay-gateway-menu.php:27
+#: includes/class-wc-novapay-gateway.php:35
+msgid "NovaPay payment"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:26
+msgid "Novapay Gateway"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:27
+#: includes/class-wc-novapay-gateway.php:36
+msgid "Accept credit card payments on your website via Novapay gateway."
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:88
+msgid "Enable/Disable"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:90
+msgid "Enable Novapay Gateway"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:94
+msgid "Test mode"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:96
+msgid "Enable Test mode"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:100
+msgid "Merchant id"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:102
+msgid "Obtain merchant id after Novapay activation"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:106
+#: includes/class-wc-novapay-gateway.php:108
+msgid "Public key"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:113
+#: includes/class-wc-novapay-gateway.php:115
+msgid "Private key"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:120
+msgid "Payment type"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:127
+msgid "Status when Payment Action Created"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:129
+msgid "Select the status to which the order status will change after Payment Action Created"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:130
+#: includes/class-wc-novapay-gateway.php:138
+#: includes/class-wc-novapay-gateway.php:146
+#: includes/class-wc-novapay-gateway.php:154
+#: includes/class-wc-novapay-gateway.php:162
+#: includes/class-wc-novapay-gateway.php:170
+#: includes/class-wc-novapay-gateway.php:178
+#: includes/class-wc-novapay-gateway.php:186
+#: includes/class-wc-novapay-gateway.php:194
+#: includes/class-wc-novapay-gateway.php:202
+msgid "Courier"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:135
+msgid "Status when Payment Action Expired"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:137
+msgid "Select the status to which the order status will change after Payment Action Expired"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:143
+msgid "Status when Payment Action Processing"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:145
+msgid "Select the status to which the order status will change after Payment Action Processing"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:151
+msgid "Status when Payment Action Holded"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:153
+msgid "Select the status to which the order status will change after Payment Action Holded"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:159
+msgid "Status when Payment Action Hold Confirmed"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:161
+msgid "Select the status to which the order status will change after Payment Action Hold Confirmed"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:167
+msgid "Status when Payment Action Hold Completion"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:169
+msgid "Select the status to which the order status will change after Payment Action Hold Completion"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:175
+msgid "Status when Payment Action Paid"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:177
+msgid "Select the status to which the order status will change after Payment Action Paid"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:183
+msgid "Status when Payment Action failed"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:185
+msgid "Select the status to which the order status will change after Payment Action failed"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:191
+msgid "Status when Payment Action void"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:193
+msgid "Select the status to which the order status will change after Payment Action void"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:199
+msgid "Status when Payment Action voided"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:201
+msgid "Select the status to which the order status will change after Payment Action voided"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:214
+msgid "Please finish novapay payment module installation"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:256
+msgid "Cannot create payment session"
+msgstr ""
+
+#. translators: %s: postback status
+#: includes/class-wc-novapay-gateway.php:371
+#, php-format
+msgid "NovaPay Postback: \"%s\""
+msgstr ""
+
+#. translators: %s: status
+#: includes/class-wc-novapay-gateway.php:382
+#, php-format
+msgid "NovaPay Postback: order already in \"%s\" status"
+msgstr ""
+
+#. translators: %s: text of error
+#: includes/class-wc-novapay-gateway.php:430
+#, php-format
+msgid "NovaPay: Refund failed - %s"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:438
+msgid "NovaPay Refund completed"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:477
+msgid "Nova pay: Refund failed."
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:517
+msgid "Cannot complete hold"
+msgstr ""
+
+#. translators: %s: text of error
+#: includes/class-wc-novapay-gateway.php:520
+#, php-format
+msgid "NovaPay: Failed to finalize invoice \"%s\""
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:531
+msgid "NovaPay: Hold finalized"
+msgstr ""
+
+#: includes/class-wc-novapay-gateway.php:666
+msgid "Invalid fields:\n- invalid phone"
+msgstr ""
