@@ -25,4 +25,6 @@ namespace Novapay\Payment\SDK\Schema\Response;
 class PaymentPostResponse extends Response
 {
     public $url;
+    public $session_id;
+    public $id;
 }

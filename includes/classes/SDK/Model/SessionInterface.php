@@ -43,7 +43,8 @@ interface SessionInterface
         $merchant_id, 
         Client $client, 
         Metadata $metadata, 
-        Callback $callback
+        Callback $callback,
+        $success_redirect_timeout = null
     );
 
     /**

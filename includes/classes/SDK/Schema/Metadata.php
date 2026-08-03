@@ -97,7 +97,7 @@ class Metadata extends Schema
      *
      * @return mixed The structured data for JSON serialization.
      */
-    public function jsonSerialize(): mixed
+    public function jsonSerialize()
     {
         return $this->_meta;
     }

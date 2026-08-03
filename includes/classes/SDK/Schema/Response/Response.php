@@ -30,7 +30,11 @@ use Novapay\Payment\SDK\Schema\Response\Error\Error;
  */
 class Response extends HTTPResponse implements RenderableInterface
 {
+    public $id;
+    public $session_id;
     private $_url;
+    public $url;
+    public $metadata;
     private $_method;
 
     /**

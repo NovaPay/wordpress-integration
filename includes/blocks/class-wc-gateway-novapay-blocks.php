@@ -72,11 +72,19 @@ final class WC_Gateway_Novapay_Gateway_Blocks extends AbstractPaymentMethodType
      */
     public function get_payment_method_data() 
     {
-        # Create payment data
-        return [
+        $pData = [
             'title' => $this->gateway->title,
-            'description' => $this->gateway->description,
-            'icon' => NOVAPAYGATEWAY_PATH . 'assets/images/novapay-logo-menu.svg',
         ];
+
+        if ($this->gateway->showMethodDescription) {
+            $pData['description'] = $this->gateway->description;
+        }
+
+        if ($this->gateway->showMethodIcon) {
+           $pData['icon'] = NOVAPAYGATEWAY_PATH . 'assets/images/novapay-logo-menu.svg';
+        }
+
+        # Create payment data
+        return $pData;
     }
 }

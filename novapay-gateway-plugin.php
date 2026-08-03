@@ -3,13 +3,14 @@
  * Plugin Name: NovaPay payment Plugin
  * Author: Anton Aleksieiev
  * Description: NovaPay integration
- * Version: 0.7.4
+ * Version: 1.1.1
  * Tested up to: 6.8
  * Requires at least: 5.2
  * Requires PHP: 7.1
  * WC tested up to: 9.8
  * Text Domain: novapay-gateway-plugin
  * Domain Path: /languages
+ * git: https://github.com/aaleksieiev/wordpress-development
  */
 
 # This prevents a public user from directly accessing your .php files
@@ -17,8 +18,6 @@ if (!defined('ABSPATH')) {
     # Exit if accessed directly
     exit;
 }
-
-require_once __DIR__ . '/vendor/autoload.php';
 
 add_action('before_woocommerce_init', function () {
     if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
@@ -41,43 +40,6 @@ define('NOVAPAYGATEWAY_PATH', plugin_dir_url(__FILE__));
 add_action('plugins_loaded', 'novapay_gateway_init_novapay_gateway_class', 11);
 add_action('init', 'novapay_gateway_true_load_plugin_textdomain');
 add_filter('woocommerce_payment_gateways', 'novapay_gateway_add_novapay_gateway_class');
-
-/** @TODO separate phone field */
-/*
-add_action('woocommerce_init', function () {
-    if (!function_exists('woocommerce_register_additional_checkout_field')) {
-        return;
-    }
-
-    woocommerce_register_additional_checkout_field(
-        array(
-            'id' => 'novapay-gateway/use-billing-phone-number',
-            'label' => __('Use billing phone number for NovaPay', 'novapay-gateway-plugin'),
-            'location' => 'order',
-            'type' => 'checkbox',
-            'required' => false,
-            'default' => 'checked',
-            'optionalLabel' => __('Use billing phone number for NovaPay', 'novapay-gateway-plugin'),
-        )
-    );
-
-    woocommerce_register_additional_checkout_field(
-        array(
-            'id' => 'novapay-gateway/phone-number',
-            'label' => __('NovaPay payment phone number1', 'novapay-gateway-gateway-plugin'),
-            'location' => 'order',
-            'type' => 'text',
-            'optionalLabel' => __('NovaPay payment phone number2', 'novapay-gateway-plugin'),
-            'attributes' => array(
-                'autocomplete' => 'tel',
-                'pattern' => '[0-9]{10}',
-                'title' => __('Please enter at least 10-digit phone number', 'novapay-gateway-gateway-plugin'),
-                'placeholder' => '380661234567',
-            ),
-        )
-    );
-});
-*/
 
 function novapay_gateway_true_load_plugin_textdomain()
 {
@@ -123,7 +85,7 @@ function novapay_gateway_gateway_block_support()
         return;
     }
 
-    # Including Mono gateway blocks
+    # Including gateway blocks
     require_once NOVAPAYGATEWAY_DIR . 'includes/blocks/class-wc-gateway-novapay-blocks.php';
 
     # Registering the PHP class we have just included
@@ -141,36 +103,43 @@ function force_phone_required_option() {
     update_option('woocommerce_checkout_phone_field', 'required');
 }
 
-// custom from shop
-//add_action('init', 'register_paid_order_status');
-//function register_paid_order_status()
-//{
-//    register_post_status('wc-paid', array(
-//        'label' => 'Оплачене',
-//        'public' => true,
-//        'exclude_from_search' => false,
-//        'show_in_admin_all_list' => true,
-//        'show_in_admin_status_list' => true,
-//        'label_count' => _n_noop('Оплачене <span class="count">(%s)</span>', 'Оплачені <span class="count">(%s)</span>'),
-//    ));
-//}
-//
-//add_filter('wc_order_statuses', 'add_paid_to_order_statuses');
-//function add_paid_to_order_statuses($order_statuses)
-//{
-//    $new_statuses = array();
-//
-//    foreach ($order_statuses as $key => $status) {
-//        $new_statuses[$key] = $status;
-//
-//        // вставляємо новий статус після "processing"
-//        if ('wc-processing' === $key) {
-//            $new_statuses['wc-paid'] = 'Оплачене';
-//        }
-//    }
-//
-//    return $new_statuses;
-//}
 
+add_action('admin_init', 'stream_my_custom_file');
+
+function stream_my_custom_file() {
+    // 1. Check for the specific trigger and user permissions
+    // section=novapay-gateway&action=novapay_log
+    if (isset($_GET['section']) && $_GET['section'] === 'novapay-gateway' && isset($_GET['action']) && $_GET['action'] === 'novapay_log') {
+
+        if (!current_user_can('manage_options')) {
+            wp_die('Unauthorized access');
+        }
+
+
+
+        $file_path = WP_CONTENT_DIR . '/uploads/novapay-gateway-plugin/novapay-gatgeway-log.log';
+
+        // 2. Validate file existence
+        if (file_exists($file_path)) {
+            // 3. Clear output buffer to prevent corrupted files
+            if (ob_get_level()) {
+                ob_end_clean();
+            }
+
+            // 4. Set Headers
+            header('Content-Description: File Transfer');
+            header('Content-Type: application/octet-stream');
+            header('Content-Disposition: attachment; filename="' . basename($file_path) . '"');
+            header('Expires: 0');
+            header('Cache-Control: must-revalidate');
+            header('Pragma: public');
+            header('Content-Length: ' . filesize($file_path));
+
+            // 5. Stream the file
+            readfile($file_path);
+            exit; // Prevent further admin page loading
+        }
+    }
+}
 
 

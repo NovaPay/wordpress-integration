@@ -35,6 +35,7 @@ class Postback extends Model
     public $code;
     public $body;
     public $sign;
+    public $signv2;
     public $method;
 
     private $_session;
@@ -134,14 +135,18 @@ class Postback extends Model
      * 
      * @return bool TRUE if signature verified, otherwise FALSE.
      */
-    public function verify()
+    public function verify($algorithm)
     {
         $key = new RSA(
             $this->body,
             '',
             static::getPublicKey() 
                 ? static::getPublicKey() 
-                : static::getPublicKeyFile()
+                : static::getPublicKeyFile(),
+            null,
+            null,
+            null,
+            $algorithm
         );
         return $key->verify($this->sign);
     }

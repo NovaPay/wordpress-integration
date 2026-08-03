@@ -31,7 +31,7 @@ class Schema implements \JsonSerializable
      *
      * @return mixed The structured data for JSON serialization.
      */
-    public function jsonSerialize(): mixed
+    public function jsonSerialize()
     {
         return get_object_vars($this);
     }

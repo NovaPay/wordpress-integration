@@ -45,10 +45,12 @@ class RSA
     private $_bits = 2048;
     /**
      * Algorithm used in coding functions.
+     * Для визначення алгоритму генераціїї підпису використовуються константи
+     * https://php.net/manual/en/openssl.constants.php
      *
      * @var int
      */
-    private $_algorithm = OPENSSL_ALGO_SHA1;
+    private $_algorithm = OPENSSL_ALGO_SHA256;
 
     private $_privateKey;
     private $_privateKeyFile;
