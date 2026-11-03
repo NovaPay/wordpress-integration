@@ -3,7 +3,7 @@ const label_novapay_gateway = window.wp.htmlEntities.decodeEntities( settings_no
 let icon_novapay_gateway = null;
 if (settings_novapay_gateway.icon !== undefined) {
     icon_novapay_gateway =  window.wp.element.createElement("img", {
-      src: '/wp-content/plugins/novapay-gateway-plugin/assets/images/novapay-logo.svg',
+      src: settings_novapay_gateway.icon,
       alt: label_novapay_gateway,
       class: 'logo',
     });
@@ -23,10 +23,10 @@ const Novapay_Gateway_Gateway = {
           window.wp.element.createElement("span", {class: 'description',}, label_novapay_gateway),
       )
     ),
-    content: htmlToElem_novapay_gateway(settings_novapay_gateway.description),
-    edit: htmlToElem_novapay_gateway(settings_novapay_gateway.description),
+    content: htmlToElem_novapay_gateway(settings_novapay_gateway.description || ''),
+    edit: htmlToElem_novapay_gateway(settings_novapay_gateway.description || ''),
     canMakePayment: () => true,
-    ariaLabel: '',
+    ariaLabel: label_novapay_gateway,
     supports: {
         features: settings_novapay_gateway.supports,
     },

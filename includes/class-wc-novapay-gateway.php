@@ -1,26 +1,25 @@
 <?php
 
-use Novapay\Payment\SDK\Model\Model;
-use Novapay\Payment\SDK\Model\Payment;
-use Novapay\Payment\SDK\Model\Postback;
-use Novapay\Payment\SDK\Model\Session;
-use Novapay\Payment\SDK\Schema\Callback;
-use Novapay\Payment\SDK\Schema\Client;
-use Novapay\Payment\SDK\Schema\Metadata;
-use Novapay\Payment\SDK\Schema\Product;
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/ApiClient.php';
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/Request/GetStatus.php';
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/Request/Session.php';
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/Request/Payment.php';
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/Request/CompleteHold.php';
+require_once NOVAPAYGATEWAY_DIR . '/includes/classes/Novapay/Request/VoidSession.php';
+
+use Novapay\Api\ApiClient;
 
 class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
 {
+    public $showMethodIcon;
+    public $showMethodDescription;
+    public $novapayApiClient;
     private const  NOVAPAY_GATEWAY_PAYMENT_TYPE_HOLD = 'HOLD';
     private $novapay_gateway_merchant_id;
     private $isHold;
-    public $showMethodIcon;
-    public $showMethodDescription;
 
     public function __construct()
     {
-        novapay_gateway_loadNovapayLibrary();
-
         # Get settings        
         $this->id = 'novapay-gateway';
         if ('yes' === get_option('novapay_gateway_method_show_icon')) {
@@ -49,21 +48,19 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         $this->title = $this->get_option('novapay_gateway_method_title');//__('NovaPay payment', 'novapay-gateway-plugin');
         $this->description = $this->get_option('novapay_gateway_method_description');//__('Accept credit card payments on your website via Novapay gateway.', 'novapay-gateway-plugin');
 
-        Model::setPrivateKey($this->get_option('novapay_gateway_private_key'));
-        Model::setPublicKey($this->get_option('novapay_gateway_public_key'));
-        Model::setMerchantId($this->get_option('novapay_gateway_merchant_id'));
 
-        Model::enableLiveMode();
+        $isLive = true;
         if ('yes' === $this->get_option('enabled_test_mode')) {
-            Model::disableLiveMode();
-            Model::enableTracing();
-        }
-
-        if ('yes' === $this->get_option('enabled_logging')) {
-            Model::enableTracing();
+            $isLive = false;
         }
 
         $this->isHold = $this->get_option('novapay_gateway_payment_type') === self::NOVAPAY_GATEWAY_PAYMENT_TYPE_HOLD;
+
+        $this->novapayApiClient = new Novapay\Api\ApiClient(
+            $this->get_option('novapay_gateway_public_key'),
+            $this->get_option('novapay_gateway_private_key'),
+            $isLive
+        );
 
         # Include functions
         add_action('woocommerce_update_options_payment_gateways_' . $this->id, array($this, 'process_admin_options'));
@@ -84,22 +81,24 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
             //add_action('admin_enqueue_scripts', array($this, 'novapay_gateway_scripts_settings'));
         }
 
-        add_action('woocommerce_order_status_changed', array($this, 'novapay_gateway_finalize_hold'), 10, 4);
+        // add_action('woocommerce_order_status_changed', array($this, 'novapay_gateway_finalize_hold'), 10, 4);
 
         add_action('wp_enqueue_scripts', array($this, 'novapay_gateway_scripts'));
 
         wp_enqueue_style( 'novapay-style', NOVAPAYGATEWAY_PATH . 'assets/css/novapay-style.css' );
-//???
+
         if (isset($_GET['novapay-payment']) && $_GET['novapay-payment'] === 'failed') {
             wc_clear_notices();
-            wc_add_notice('NovaPay: payment failed', 'error');
-
-            if (isset($_GET['orderId'])) {
+            if ( isset($_GET['orderId']) ) {
+                wc_add_notice('NovaPay: payment failed', 'error');
                 $order = new WC_Order($_GET['orderId']);
-                $order->add_order_note('NovaPay: payment failed', false, false);
-                $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-failed');
-                $order->update_status($newOrderStatus);
-                $order->save();
+
+                if ($order->get_payment_method() === 'novapay-gateway') {
+                    $order->add_order_note('NovaPay: невдала оплата', false, false);
+                    $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-failed');
+                    $order->update_status($newOrderStatus);
+                    $order->save();
+                }
             }
         }
     }
@@ -119,7 +118,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         }
 
         $success_url = $this->get_return_url();
-        $fail_url = add_query_arg(['novapay-payment' => 'failed'/*, 'orderId' => ''*/], wc_get_checkout_url());
+        $fail_url = add_query_arg(['novapay-payment' => 'failed', 'orderId' => ''], wc_get_checkout_url());
 
         # Create fields gateway
         $this->form_fields = array(
@@ -146,6 +145,12 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'title' => __('Merchant id', 'novapay-gateway-plugin'),
                 'type' => 'text',
                 'description' => __('Obtain merchant id after Novapay activation', 'novapay-gateway-plugin'),
+                'default' => '',
+            ),
+            'novapay_gateway_recipient_identifier' => array(
+                'title' => __('Ідентифікатор (ЄДРПОУ)', 'novapay-gateway-plugin'),
+                'type' => 'text',
+                'description' => __('Ідентифікатор (ЄДРПОУ) іншого отримувача', 'novapay-gateway-plugin'),
                 'default' => '',
             ),
             'novapay_gateway_method_show_icon' => array(
@@ -222,7 +227,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action Expired', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'failed',
+                'default' => 'cancelled',
             ),
             'novapay_order_status_Payment-Action-processing' => array(
                 'title' => __('Status when Payment Action Processing', 'novapay-gateway-plugin'),
@@ -238,7 +243,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action Holded', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'pending',
+                'default' => 'on-hold',
             ),
             'novapay_order_status_Payment-Action-hold_confirmed' => array(
                 'title' => __('Status when Payment Action Hold Confirmed', 'novapay-gateway-plugin'),
@@ -246,7 +251,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action Hold Confirmed', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'pending',
+                'default' => 'completed',
             ),
             'novapay_order_status_Payment-Action-processing_hold_completion' => array(
                 'title' => __('Status when Payment Action Hold Completion', 'novapay-gateway-plugin'),
@@ -262,7 +267,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action Paid', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'processing',
+                'default' => 'completed',
             ),
             'novapay_order_status_Payment-Action-failed' => array(
                 'title' => __('Status when Payment Action failed', 'novapay-gateway-plugin'),
@@ -278,7 +283,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action void', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'failed',
+                'default' => 'processing',
             ),
             'novapay_order_status_Payment-Action-voided' => array(
                 'title' => __('Status when Payment Action voided', 'novapay-gateway-plugin'),
@@ -286,9 +291,47 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 'description' => __('Select the status to which the order status will change after Payment Action voided', 'novapay-gateway-plugin'),
                 'label' => __('Courier', 'novapay-gateway-plugin'),
                 'options' => $correct_order_statuses,
-                'default' => 'failed',
+                'default' => 'refunded',
             ),
         );
+    }
+
+    /**
+     * Automatically called by WooCommerce to validate the 'api_key' field
+     */
+    public function validate_novapay_gateway_success_url_field( $key, $value ) {
+        $value = trim( $value );
+
+        // Check if the field is empty or doesn't meet requirements
+        if ( strlen( $value ) > 255 ) {
+            // Add an admin error notice
+            WC_Admin_Settings::add_error( __( 'The "Success Url" is invalid. Max length is 255 characters.', 'novapay_gateway' ) );
+            
+            // Return the old value from the database to discard the new invalid input
+            return $this->get_option( $key );
+        }
+
+        // Return the sanitized value if valid
+        return sanitize_text_field( $value );
+    }
+
+     /**
+     * Automatically called by WooCommerce to validate the 'api_key' field
+     */
+    public function validate_novapay_gateway_fail_url_field( $key, $value ) {
+        $value = trim( $value );
+
+        // Check if the field is empty or doesn't meet requirements
+        if ( strlen( $value ) > 255 ) {
+            // Add an admin error notice
+            WC_Admin_Settings::add_error( __( 'The "Fail Url" is invalid. Max length is 255 characters.', 'novapay_gateway' ) );
+            
+            // Return the old value from the database to discard the new invalid input
+            return $this->get_option( $key );
+        }
+
+        // Return the sanitized value if valid
+        return sanitize_text_field( $value );
     }
 
     public function process_payment($order_id)
@@ -303,38 +346,6 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         }
 
         $order = new WC_Order($order_id);
-
-        $ukrNumberStr = preg_replace('/[^0-9]/', '', $order->get_billing_phone());
-
-        $validPhoneNumber = false;
-        if (strpos($ukrNumberStr, '380') !== 0 && strlen($ukrNumberStr) === 9) {
-            $validPhoneNumber = true;
-            $ukrNumberStr = "380" . $ukrNumberStr;
-        }
-        if (!$validPhoneNumber && strpos($ukrNumberStr, '38') !== 0 && strlen($ukrNumberStr) === 10) {
-            $validPhoneNumber = true;
-            $ukrNumberStr = "38" . $ukrNumberStr;
-        }
-        if (!$validPhoneNumber && strpos($ukrNumberStr, '3') !== 0 && strlen($ukrNumberStr) === 11) {
-            $validPhoneNumber = true;
-            $ukrNumberStr = "3" . $ukrNumberStr;
-        }
-        if(!$validPhoneNumber && strlen($ukrNumberStr) === 12 && strpos($ukrNumberStr, '380') == 0) {
-            $validPhoneNumber = true;
-        }
-
-        if(!$validPhoneNumber) {
-            wc_add_notice('NovaPay: not valid phone number. Phone number format is 380 (xx) xxx xxxx', 'error');
-            return [
-                'result' => 'failure',
-            ];
-        }
-
-        $ukrNumberStr = "+" . $ukrNumberStr;
-
-        $session = new Session();
-
-        $callback = new Callback();
         $web_url = get_site_url();
         if ($web_url) {
             $postback_url = $web_url . '/?wc-api=novapay-gateway';
@@ -347,12 +358,6 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
             if (!empty($this->get_option('novapay_gateway_fail_url'))) {
                 $fail_url = $this->get_option('novapay_gateway_fail_url') . '?orderId=' . $order_id;
             }
-
-            $callback = new Callback(
-                $postback_url,
-                $success_url,
-                $fail_url
-            );
         }
 
         $wooVer = null;
@@ -360,33 +365,36 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         $version = explode('.', $wooVer);
         $version = $version[0] ?? 'undefined';
 
-        $ok = $session->create(
-            Model::getMerchantId(),
-            new Client(
-                $order->get_billing_first_name(),
-                $order->get_billing_last_name(),
-                '', //patronymic
-                $ukrNumberStr,
-                $order->get_billing_email()
-            ),
-            new Metadata([
-                'order_id' => $order_id,
-                'source_name' => 'WooCommerce',
-                'version' => $version,
-                'build' => $wooVer
-            ]),
-            $callback,
-            $this->get_option('success_redirect_timeout')
-        );
+        try {
+            $bodyParams = [
+                'merchant_id' => $this->get_option('novapay_gateway_merchant_id'),
+                'client_first_name' => $order->get_billing_first_name(),
+                'client_last_name' => $order->get_billing_last_name(),
+                'client_patronymic' => '',
+                'client_phone' => $order->get_billing_phone(),
+                'client_email' => $order->get_billing_email(),
+                'metadata' => [
+                    'order_id' => $order_id,
+                    'source_name' => 'WooCommerce',
+                    'version' => $version,
+                    'build' => $wooVer
+                ],
+                'callback_url' => $postback_url,
+                'success_url' => $success_url,
+                'fail_url' => $fail_url,
+                'success_redirect_timeout' => $this->get_option('success_redirect_timeout')
+            ];
 
-        $this->custom_log($session);
+            $sessionResponse = $this->novapayApiClient->send('POST', '/session', $bodyParams);
 
-        if (!$ok) {
-            $res = $session->getResponse();
+            $sessionId = isset($sessionResponse['id']) ? $sessionResponse['id'] : null;
+            if ('yes' == $this->get_option('enabled_logging')) {
+                $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+            }
+        } catch (\Exception $e) {
+            $this->custom_log2($this->novapayApiClient->getFormattedLogData());
 
-            $error = $res instanceof Novapay\Payment\SDK\Schema\Response\Error\Error
-                ? wc_add_notice(__($res->getMessage(), 'novapay-gateway-plugin'), 'error')
-                : wc_add_notice(__('Cannot create payment session.', 'novapay-gateway-plugin'), 'error');
+            $error = wc_add_notice(__($e->getMessage(), 'novapay-gateway-plugin'), 'error');
 
             $note = sprintf(
             /* translators: %s: text from NovaPay processed wit gettext or default text */
@@ -401,32 +409,51 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
             ];
         }
 
-        $order->update_meta_data('novapay_gateway_session_id', $session->id);
+        $order->update_meta_data('novapay_gateway_session_id', $sessionId);
 
         $products = [];
         $cart_info = $woocommerce->cart->get_cart();
 
         foreach ($cart_info as $_product) {
-            $product_name = wp_strip_all_tags($_product['data']->get_name());
+            $product_name = wp_strip_all_tags($_product['data']?->get_name());
             $product_name = str_replace(['"', '“', '”', '„', '‟', '«', '»', "'", '‘', '’', '‚', '`', '´'], '', $product_name);
             $quantity = (int)$_product['quantity'];
             $price = round($_product['line_total'], 2) / $quantity;
-            $products[] = new Product($product_name, $price, $quantity);
+            $products[] = [
+                'description' => $product_name,
+                'count' => $quantity,
+                'price' => $price
+            ];
+        }
+
+        $woocommerce->cart->calculate_shipping();
+        $shipping_total = $woocommerce->cart->get_shipping_total();
+        if ($shipping_total > 0) {
+            $products[] = [
+                'description' => 'Delivery',
+                'count' => 1,
+                'price' => round($shipping_total, 2)
+            ];
         }
 
         $total = $order->get_total();
 
-        $payment = new Payment();
-
-        $ok = $payment->create(Model::getMerchantId(), $session->id, $products, $total, $this->isHold, $order_id, null);
-        $this->custom_log($payment);
-
-        if ($ok) {
-            $order->update_meta_data('novapay_gw_is_hold', $this->isHold ? 'yes' : 'no');
-            $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-created');
-            if ($this->isHold) {
-                $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-holded');
+        try {
+            $bodyPArams = [
+                    'merchant_id' => $this->get_option('novapay_gateway_merchant_id'),
+                    'session_id' => $sessionId,
+                    'amount' => $total,
+                    'external_id' => $order_id,
+                    'use_hold' => $this->isHold,
+                    'products' => $products
+            ];
+            $paymentReposne = $this->novapayApiClient->send('POST', '/payment', $bodyPArams);
+            if ('yes' == $this->get_option('enabled_logging')) {
+                $this->custom_log2($this->novapayApiClient->getFormattedLogData());
             }
+            $order->update_meta_data('novapay_gw_is_hold', $this->isHold ? 'yes' : 'no');
+            $order->update_meta_data('novapay_gateway_payment_id', $paymentReposne['id'] ?? null);
+            $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-processing');
 
             # Update status
             $order->update_status($newOrderStatus);
@@ -435,10 +462,11 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
 
             return [
                 'result' => 'success',
-                'redirect' => $payment->url,
+                'redirect' => $paymentReposne['url'],
             ];
-        } else {
-            $res = $payment->getResponse()->message ?? 'Cannot create payment';
+        } catch (\Exception $e) {
+            $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+            $res = $e->getMessage();
             wc_add_notice(__($res, 'novapay-gateway-plugin'), 'error');
             return [
                 'result' => 'failure',
@@ -490,22 +518,28 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
     {
         global $receivedItemHooks;
 
-        //трансактіон записати ід трансакціїї чи щось таке
-
         if ('POST' === $_SERVER['REQUEST_METHOD']) {
-            $postback = new Postback(
-                file_get_contents('php://input'),
-                apache_request_headers(),
-                $_SERVER['REQUEST_METHOD'] ?? 'GET',
-                $_SERVER['REDIRECT_STATUS'] ?? 200,
-                $_SERVER['SERVER_PROTOCOL'] ?? 'HTTP/1.1'
-            );
 
-            $orderId = $postback->getSession()->metadata->order_id;
+            try {
+                $postBack2 = $this->novapayApiClient->handlePostback();
+            } catch (\Exception $e) {
+                $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+                die();
+            }
+
+            $orderId = isset($postBack2['order_id']) ? $postBack2['order_id'] : null;
+            $postbackStatus = isset($postBack2['status']) ? strtolower($postBack2['status']) : null;
+            $postbackSessionId = isset($postBack2['id']) ? strtolower($postBack2['id']) : null;
 
             try {
                 $order = new WC_Order($orderId);
             } catch (Exception $exception) {
+                $this->custom_log2('Can not load order');
+                die();
+            }
+
+            if ($order->get_meta('novapay_gateway_session_id') !== $postbackSessionId) {
+                $this->custom_log2('seassion id of loaded order not equiel of postback session id');
                 die();
             }
 
@@ -513,26 +547,21 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
                 && $receivedItemHooks) {
                 return;
             }
+            $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+
             $receivedItemHooks = true;
 
-            $this->custom_log($postback);
-
-            if (!$postback->verify(OPENSSL_ALGO_SHA1)) {
-                $order->add_order_note(__('Invalid postback verification', 'novapay-gateway-plugin'), false, false);
-                $this->custom_log('Invalid postback verification');
-                return;
-            }
-
-            $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-' . $postback->getSession()->status);
+            $newOrderStatus = $this->get_option('novapay_order_status_Payment-Action-' . $postbackStatus);
 
             $old_order_status = $order->get_status();
 
             $note = sprintf(
             /* translators: %s: postback status */
                 __('NovaPay Postback: "%s"', 'novapay-gateway-plugin'),
-                __($postback->getSession()->status, 'novapay-gateway-plugin')
+                __($postbackStatus, 'novapay-gateway-plugin')
             );
             $order->add_order_note($note, false, false);
+            $order->update_meta_data( 'novapay_gateway_postback_status_recieved', $postbackStatus);
 
             if ($newOrderStatus !== $old_order_status) {
                 $order->update_status($newOrderStatus);
@@ -572,6 +601,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         global $receivedItemHooks;
 
         $order = new WC_Order($order_id);
+        $hold_confirmed_sum = (float) $order->get_meta('novapay_gateway_hold_confirmed_sum');
 
         $sessionId = $order->get_meta('novapay_gateway_session_id');
 
@@ -582,24 +612,84 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
             }
         }
 
-        $payment = new Payment();
-        $payment->cancel(Model::getMerchantId(), $sessionId);
-        $this->custom_log($payment);
+        if ( $hold_confirmed_sum > 0 ) {
+            if ( $amount > $hold_confirmed_sum + 0.000001 ) {
+                return new WP_Error(
+                    'novapay_refund_limit_exceeded',
+                    __( 'Сума повернення має бути менша чи дорівнювати сумі утримання', 'novapay-gateway-plugin' )
+                );
+            }
+        }
 
-        if (!empty($payment->getResponse()->error)) {
+        $bodyParams = [
+               'merchant_id' => $this->get_option('novapay_gateway_merchant_id'),
+               'session_id' => $order->get_meta('novapay_gateway_session_id'),
+        ];
+
+        if ( $amount != (float) $order->get_total() && $amount != $hold_confirmed_sum ) {
+
+            try {
+                $result = $this->novapayApiClient->send('POST', '/get-status', $bodyParams);
+                $payment_system_public_id = isset($result['operations'][0]['transaction_id']) 
+                    ? $result['operations'][0]['transaction_id'] : null;
+
+                if (!empty($payment_system_public_id)) {
+                    if ($payment_system_public_id != $order->get_meta('novapay_gateway_payment_id')) {
+                        $order->update_meta_data('novapay_gateway_payment_id', $payment_system_public_id);
+                    }
+                }   
+                
+                if ('yes' == $this->get_option('enabled_logging')) {
+                    $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+                }
+
+            } catch (\Exception $e) {
+                $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+
+                $note = sprintf(
+                    /* translators: %s: text of error */
+                    __('NovaPay: помилка при поверненні - %s', 'novapay-gateway-plugin'),
+                    __($e->getMessage(), 'novapay-gateway-plugin')
+                );
+
+                WC_Admin_Meta_Boxes::add_error( $note);
+                
+                $order->add_order_note($note, false, false);
+
+                return false;
+            }
+
+            $bodyParams['operations'][] = [
+                    'id' => $payment_system_public_id,
+                    'refund_amount' => $amount   
+            ];
+        }
+
+        try {
+            $this->novapayApiClient->send('POST', '/void', $bodyParams);
+            if ('yes' == $this->get_option('enabled_logging')) {
+                $this->custom_log2($this->novapayApiClient->getFormattedLogData());
+            }
+        } catch (Exception $e) {
+            $this->custom_log2($this->novapayApiClient->getFormattedLogData());
             $note = sprintf(
             /* translators: %s: text of error */
-                __('NovaPay: Refund failed - %s', 'novapay-gateway-plugin'),
-                __($payment->getResponse()->error, 'novapay-gateway-plugin')
+                __('NovaPay: помилка при поверненні - %s', 'novapay-gateway-plugin'),
+                __($e->getMessage(), 'novapay-gateway-plugin')
             );
 
+            WC_Admin_Meta_Boxes::add_error( $note);
+            
             $order->add_order_note($note, false, false);
 
             return false;
-        } else {
-            $order->add_order_note(__('NovaPay Refund completed', 'novapay-gateway-plugin'), false, false);
-            return true;
         }
+
+        $order->update_meta_data('novapay_gateway_refund_amount_send', $amount);
+        $order->save();
+        $order->add_order_note(__('NovaPay: запит на повернення направлено', 'novapay-gateway-plugin'), false, false);
+
+        return true;
     }
 
     protected function novapay_gateway_getMerchantId()
@@ -615,89 +705,7 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
     public function novapay_gateway_scripts()
     {
         wp_enqueue_script('novapay-gateway-setting-script', NOVAPAYGATEWAY_PATH . 'assets/js/novapay-gateway-setting-script.js');
-        wp_enqueue_script('novapay-gateway-script', NOVAPAYGATEWAY_PATH . 'assets/js/novapay-gateway-script.js');
-    }
-
-    public function novapay_gateway_finalize_hold($order_id, $old_status, $new_status, $order)
-    {
-        global $receivedItemHooks;
-
-        if ($receivedItemHooks) {
-            return;
-        }
-
-        # Get payment method
-        $payment_method = $order->get_payment_method();
-
-        # Check novapay-gateway method
-        if ('novapay-gateway' == $payment_method) {
-            if ($order->get_meta('novapay_gateway_refunded') !== 'yes') {
-                if ('refunded' === $new_status || 'cancelled' === $new_status) {
-                    $result = $this->process_refund($order_id);
-                    if ($result !== true) {
-                        $order->update_meta_data('novapay_gateway_refunded', 'no');
-                        $order->save();
-                        return new WP_Error('error', __('Nova pay: Refund failed.', 'novapay-gateway-plugin'));
-                    }
-                    $order->update_meta_data('novapay_gateway_refunded', 'yes');
-                    $order->save();
-                    return;
-                }
-            }
-
-            $wc_gateways = WC()->payment_gateways();
-            $payment_gateways = $wc_gateways->get_available_payment_gateways();
-            /** @var WC_Gateway_Novapay_Gateway $novapay_gateway_payment_gateway */
-            $novapay_gateway_payment_gateway = $payment_gateways['novapay-gateway'];
-
-            /** Робити висновок про необхіднісь закінчювати холд по мітці в замовленні */
-            $isOrderPaymentWithHoldStatus = $order->get_meta('novapay_gw_is_hold') === 'yes';
-
-            if ($isOrderPaymentWithHoldStatus) {
-                $status_hold = $novapay_gateway_payment_gateway->get_novapay_gateway_hold_status_final();
-                $is_finalize_hold = false;
-                if ($status_hold !== false) {
-                    if ($new_status === $status_hold) {
-                        $is_finalize_hold = true;
-                    }
-                } elseif ($new_status == 'completed') {
-                    $is_finalize_hold = true;
-                }
-
-                if ($order->get_meta('novapay_gateway_hold-complete') === 'yes') {
-                    $is_finalize_hold = false;
-                }
-
-                if ($is_finalize_hold) {
-                    $payment = new Payment();
-                    $sessionId = $order->get_meta('novapay_gateway_session_id');
-                    $amount = $order->get_total();
-                    $payment->complete(Model::getMerchantId(), $sessionId, $amount);
-
-                    $this->custom_log($payment);
-
-                    if (!empty($payment->getResponse()->error)) {
-                        $res = $payment->getResponse()->message ?? __('Cannot complete hold', 'novapay-gateway-plugin');
-                        $note = sprintf(
-                        /* translators: %s: text of error */
-                            __('NovaPay: Failed to finalize invoice "%s"', 'novapay-gateway-plugin'),
-                            addslashes($res)
-                        );
-                        $order->add_order_note($note);
-                        $order->update_status($old_status);
-                        $order->update_meta_data('novapay_gateway_hold-complete', 'no');
-                        $order->save();
-                        return new WP_Error('error', $payment->getResponse()->error);
-                    }
-                    $order->update_meta_data('novapay_gateway_hold-complete', 'yes');
-                    $order->update_status($new_status);
-                    $order->add_order_note(__('NovaPay: Hold finalized', 'novapay-gateway-plugin'));
-                    $order->payment_complete($payment->getResponse()->uuid ?? null);
-                    $order->save();
-                    return;
-                }
-            }
-        }
+        // wp_enqueue_script('novapay-gateway-script', NOVAPAYGATEWAY_PATH . 'assets/js/novapay-gateway-script.js');
     }
 
     public function get_novapay_gateway_hold_status_final()
@@ -718,12 +726,8 @@ class WC_Gateway_Novapay_Gateway extends WC_Payment_Gateway
         }
     }
 
-    function custom_log($model)
+    public  function custom_log2($logLine)
     {
-        if ('yes' !== $this->get_option('enabled_logging')) {
-            return;
-        }
-
         $uploads = wp_upload_dir(null, false);
         $log_dir = $uploads['basedir'] . '/novapay-gateway-plugin';
 
@@ -747,25 +751,8 @@ TXT;
         $log_file = $log_dir . '/novapay-gatgeway-log.log';
         $timestamp = date('Y-m-d H:i:s');
 
-        if (is_string($model)) {
-            $log_message = "[{$timestamp}] {$model}\n\n";
-            file_put_contents($log_file, $log_message, FILE_APPEND);
-            return;
-        }
-
-         if (!($model instanceof Novapay\Payment\SDK\Model\Model)) {
-            return;
-         }
-
-        $className = get_class($model);
-        $message = json_encode($model::getLog());
-        $log_message = "[{$timestamp}] {$className} : {$message}\n";
+        $log_message = "[{$timestamp}] {$logLine}\n\n";
         file_put_contents($log_file, $log_message, FILE_APPEND);
-        $message = json_encode($model->getRequest()->jsonSerialize());
-        $log_message = "[{$timestamp}] {$className} request : {$message}\n";
-        file_put_contents($log_file, $log_message, FILE_APPEND);
-        $message = json_encode($model->getResponse()->jsonSerialize());
-        $log_message = "[{$timestamp}] {$className} response : {$message}\n\n";
-        file_put_contents($log_file, $log_message, FILE_APPEND);
+        return;
     }
 }
