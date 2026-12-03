@@ -3,7 +3,7 @@
  * Plugin Name: NovaPay payment Plugin
  * Author: Antin Aleksieiev
  * Description: NovaPay integration
- * Version: 1.3.17
+ * Version: 1.4.4
  * Tested up to: 6.8
  * Requires at least: 5.2
  * Requires PHP: 7.1
@@ -659,4 +659,32 @@ function restore_custom_gateway_status_after_refund( $order_id, $old_status, $ne
         $old_status,
         __( 'Зміну статусу заблоковано для повернення коштів. Очікується оновлення Новапей', 'novapay-gateway-plugin' )
     );
+}
+
+add_action( 'template_redirect', 'my_plugin_before_order_received_loads', 5 );
+
+function my_plugin_before_order_received_loads() {
+    // Run only on the order-received endpoint
+    if ( ! is_wc_endpoint_url( 'order-received' ) || is_admin() ) {
+        return;
+    }
+
+    global $wp;
+    $order_key = sanitize_text_field( wp_unslash( $_GET['key'] ?? '' ) );
+    $order_id = wc_get_order_id_by_order_key( $order_key );
+    $order     = $order_id ? wc_get_order( $order_id ) : false;
+
+    // Validate order and order key
+    if ( ! $order || ! $order_key || ! hash_equals( $order->get_order_key(), $order_key ) ) {
+        return;
+    }
+
+    if ( 'novapay-gateway' !== $order->get_payment_method() ) {
+        return;
+    }
+
+    if (WC()->cart && ! WC()->cart->is_empty() ) {
+        WC()->cart->empty_cart( true );
+        WC()->session->save_data();
+    }
 }

@@ -91,6 +91,22 @@ class ApiClient
         $httpcode = isset($this->logData['curl_getinfo']['http_code']) ? $this->logData['curl_getinfo']['http_code'] : null;
         $this->logData['curl_getinfo']['curl_error'] = curl_error($curl);
 
+        if ($response === false) {
+            $errorCode = curl_errno($curl);
+            $errorMessage = curl_error($curl);
+
+            if ($errorCode === CURLE_OPERATION_TIMEDOUT) {
+                throw new \Exception(
+                    'Novapay response: time out (' . $errorMessage . ')'
+                );
+            } else {
+                // Handle other cURL errors (e.g., DNS failure, SSL error)
+                throw new \Exception(
+                    'Novapay response: ' . $errorCode . '(' . $errorMessage . ')'
+                );
+            }
+        }
+
         if ($httpcode == 400) {
             $responseData = json_decode($response, true, 512);
 
@@ -126,7 +142,13 @@ class ApiClient
             );
         }
 
-        $responseData = json_decode($response, true, 512);
+        try {
+            $responseData = json_decode($response, true, 512, JSON_THROW_ON_ERROR);
+        } catch (\JsonException $e) {
+            throw new \Exception(
+                'Novapay response: invalid response' . '(' . $e->getMessage() . ')'
+            );
+        } 
 
         return $responseData ?? [];
     }
@@ -178,12 +200,6 @@ class ApiClient
             throw new \Exception('Session id is missing');
         }
         $reposnseDataPrepared['id'] = $responseData['id'];
-
-        if (empty($responseData['metadata']['order_id'])) {
-            $this->logData['postback']['error'] = 'Order id is missing';
-            throw new \Exception('Order id is missing');
-        }
-        $reposnseDataPrepared['order_id'] = $responseData['metadata']['order_id'];
 
         if (empty($responseData['status'])) {
             $this->logData['postback']['error'] = 'Status is missing';
